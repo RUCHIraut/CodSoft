@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Girly Quiz Maker</title>
+
+<style>
+
+/* ---------- GENERAL ---------- */
+body{
+    margin:0;
+    font-family:Poppins, sans-serif;
+    background:linear-gradient(135deg,#ffd6e7,#ffeaf4);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+}
+
+.container{
+    width:90%;
+    max-width:420px;
+    background:#fff0f6;
+    padding:20px;
+    border-radius:20px;
+    box-shadow:0 10px 25px rgba(255,105,180,0.3);
+}
+
+h2{
+    text-align:center;
+    color:#d63384;
+}
+
+button{
+    width:100%;
+    padding:10px;
+    margin-top:10px;
+    border:none;
+    border-radius:12px;
+    background:#ff8fab;
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#ff5c8a;
+}
+
+input{
+    width:100%;
+    padding:8px;
+    margin-top:8px;
+    border-radius:10px;
+    border:1px solid #ffc2d1;
+}
+
+.hidden{
+    display:none;
+}
+
+.option{
+    background:#ffc2d1;
+    padding:10px;
+    border-radius:10px;
+    margin:6px 0;
+    cursor:pointer;
+}
+
+.option:hover{
+    background:#ff9eb5;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- HOME -->
+<div id="home">
+<h2>💗 Quiz World</h2>
+<button onclick="show('login')">Login / Register</button>
+<button onclick="show('create')">Create Quiz</button>
+<button onclick="loadQuizList()">Take Quiz</button>
+</div>
+
+<!-- LOGIN -->
+<div id="login" class="hidden">
+<h2>🎀 Login</h2>
+<input id="username" placeholder="Enter username">
+<button onclick="login()">Login</button>
+<button onclick="show('home')">Back</button>
+</div>
+
+<!-- CREATE QUIZ -->
+<div id="create" class="hidden">
+<h2>🌸 Create Quiz</h2>
+
+<input id="qTitle" placeholder="Quiz Title">
+
+<input id="question" placeholder="Question">
+<input id="opt1" placeholder="Option 1">
+<input id="opt2" placeholder="Option 2">
+<input id="opt3" placeholder="Option 3">
+<input id="opt4" placeholder="Option 4">
+<input id="correct" placeholder="Correct option (1-4)">
+
+<button onclick="addQuestion()">Add Question</button>
+<button onclick="saveQuiz()">Save Quiz</button>
+<button onclick="show('home')">Back</button>
+
+<p id="qCount"></p>
+</div>
+
+<!-- QUIZ LIST -->
+<div id="list" class="hidden">
+<h2>✨ Available Quizzes</h2>
+<div id="quizList"></div>
+<button onclick="show('home')">Back</button>
+</div>
+
+<!-- QUIZ PLAY -->
+<div id="quiz" class="hidden">
+<h2 id="quizTitle"></h2>
+<p id="quizQuestion"></p>
+<div id="options"></div>
+</div>
+
+<!-- RESULT -->
+<div id="result" class="hidden">
+<h2>💖 Result</h2>
+<p id="score"></p>
+<button onclick="show('home')">Home</button>
+</div>
+
+</div>
+
+<script>
+
+/* ---------- NAVIGATION ---------- */
+function show(id){
+    document.querySelectorAll(".container > div")
+    .forEach(d=>d.classList.add("hidden"));
+    document.getElementById(id).classList.remove("hidden");
+}
+
+/* ---------- LOGIN ---------- */
+function login(){
+    let user=document.getElementById("username").value;
+    localStorage.setItem("user",user);
+    alert("Welcome "+user+" 💕");
+    show("home");
+}
+
+/* ---------- QUIZ CREATION ---------- */
+let questions=[];
+
+function addQuestion(){
+    let q={
+        question:question.value,
+        options:[opt1.value,opt2.value,opt3.value,opt4.value],
+        correct:parseInt(correct.value)-1
+    };
+
+    questions.push(q);
+    qCount.innerText="Questions Added: "+questions.length;
+
+    question.value=opt1.value=opt2.value=opt3.value=opt4.value=correct.value="";
+}
+
+function saveQuiz(){
+    let title=qTitle.value;
+    let quizzes=JSON.parse(localStorage.getItem("quizzes")||"[]");
+
+    quizzes.push({title,questions});
+    localStorage.setItem("quizzes",JSON.stringify(quizzes));
+
+    alert("Quiz Saved 🎀");
+    questions=[];
+    qCount.innerText="";
+    show("home");
+}
+
+/* ---------- QUIZ LIST ---------- */
+function loadQuizList(){
+    show("list");
+    let quizzes=JSON.parse(localStorage.getItem("quizzes")||"[]");
+    quizList.innerHTML="";
+
+    quizzes.forEach((q,i)=>{
+        quizList.innerHTML+=
+        `<button onclick="startQuiz(${i})">${q.title}</button>`;
+    });
+}
+
+/* ---------- QUIZ PLAY ---------- */
+let currentQuiz, index=0, score=0;
+
+function startQuiz(i){
+    let quizzes=JSON.parse(localStorage.getItem("quizzes"));
+    currentQuiz=quizzes[i];
+    index=0;
+    score=0;
+    show("quiz");
+    quizTitle.innerText=currentQuiz.title;
+    loadQuestion();
+}
+
+function loadQuestion(){
+    let q=currentQuiz.questions[index];
+    quizQuestion.innerText=q.question;
+    options.innerHTML="";
+
+    q.options.forEach((opt,i)=>{
+        options.innerHTML+=
+        `<div class="option" onclick="answer(${i})">${opt}</div>`;
+    });
+}
+
+function answer(i){
+    if(i===currentQuiz.questions[index].correct) score++;
+
+    index++;
+
+    if(index<currentQuiz.questions.length)
+        loadQuestion();
+    else showResult();
+}
+
+/* ---------- RESULT ---------- */
+function showResult(){
+    show("result");
+    scoreText = `You scored ${score} / ${currentQuiz.questions.length} 💕`;
+    document.getElementById("score").innerText=scoreText;
+}
+
+</script>
+
+</body>
+</html>

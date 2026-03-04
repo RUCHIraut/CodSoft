@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job Board Portal</title>
+
+<style>
+
+/* -------- PROFESSIONAL STYLE -------- */
+
+body{
+font-family: Arial, sans-serif;
+margin:0;
+background:#f4f6f8;
+display:flex;
+justify-content:center;
+}
+
+.container{
+width:95%;
+max-width:600px;
+background:white;
+margin:20px;
+padding:20px;
+border-radius:8px;
+box-shadow:0 2px 10px rgba(0,0,0,0.1);
+}
+
+h2{
+text-align:center;
+color:#2c3e50;
+}
+
+input, textarea, select{
+width:100%;
+padding:10px;
+margin:8px 0;
+border:1px solid #ccc;
+border-radius:5px;
+font-size:14px;
+}
+
+button{
+width:100%;
+padding:10px;
+margin-top:8px;
+background:#2c3e50;
+color:white;
+border:none;
+border-radius:5px;
+cursor:pointer;
+}
+
+button:hover{
+background:#1a242f;
+}
+
+.job{
+border:1px solid #ddd;
+padding:12px;
+margin-top:10px;
+border-radius:5px;
+}
+
+.hidden{
+display:none;
+}
+
+.search{
+margin-bottom:10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- HOME -->
+<div id="home">
+<h2>Job Board Portal</h2>
+<p style="text-align:center">
+Welcome! Employers can post jobs and candidates can apply.
+</p>
+
+<button onclick="show('login')">Login / Register</button>
+<button onclick="loadJobs()">Browse Jobs</button>
+</div>
+
+<!-- LOGIN -->
+<div id="login" class="hidden">
+<h2>User Login</h2>
+
+<input id="username" placeholder="Enter username">
+
+<select id="role">
+<option value="candidate">Candidate</option>
+<option value="employer">Employer</option>
+</select>
+
+<button onclick="login()">Continue</button>
+<button onclick="show('home')">Back</button>
+</div>
+
+<!-- EMPLOYER DASHBOARD -->
+<div id="employer" class="hidden">
+<h2>Employer Dashboard</h2>
+
+<input id="title" placeholder="Job Title">
+<input id="company" placeholder="Company Name">
+<input id="location" placeholder="Location">
+<textarea id="description" placeholder="Job Description"></textarea>
+
+<button onclick="postJob()">Post Job</button>
+<button onclick="show('home')">Home</button>
+</div>
+
+<!-- JOB LISTINGS -->
+<div id="jobs" class="hidden">
+<h2>Job Listings</h2>
+
+<input class="search" id="search" placeholder="Search jobs..."
+onkeyup="searchJobs()">
+
+<div id="jobList"></div>
+
+<button onclick="show('home')">Home</button>
+</div>
+
+<!-- APPLICATION -->
+<div id="apply" class="hidden">
+<h2>Job Application</h2>
+
+<input id="applicantName" placeholder="Your Name">
+<input id="resumeLink" placeholder="Resume Link (Drive URL)">
+
+<button onclick="submitApplication()">Submit Application</button>
+</div>
+
+</div>
+
+<script>
+
+/* ---------- NAVIGATION ---------- */
+function show(id){
+document.querySelectorAll(".container > div")
+.forEach(div=>div.classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+}
+
+/* ---------- LOGIN ---------- */
+let currentUser=null;
+
+function login(){
+currentUser={
+name:username.value,
+role:role.value
+};
+
+if(currentUser.role==="employer")
+show("employer");
+else
+loadJobs();
+}
+
+/* ---------- POST JOB ---------- */
+function postJob(){
+
+let jobs=JSON.parse(localStorage.getItem("jobs")||"[]");
+
+jobs.push({
+title:title.value,
+company:company.value,
+location:location.value,
+description:description.value
+});
+
+localStorage.setItem("jobs",JSON.stringify(jobs));
+
+alert("Job posted successfully");
+}
+
+/* ---------- LOAD JOBS ---------- */
+function loadJobs(){
+show("jobs");
+
+let jobs=JSON.parse(localStorage.getItem("jobs")||"[]");
+displayJobs(jobs);
+}
+
+function displayJobs(jobs){
+jobList.innerHTML="";
+
+jobs.forEach((job,index)=>{
+jobList.innerHTML+=`
+<div class="job">
+<h3>${job.title}</h3>
+<p><b>${job.company}</b> - ${job.location}</p>
+<p>${job.description}</p>
+<button onclick="applyJob(${index})">Apply</button>
+</div>`;
+});
+}
+
+/* ---------- SEARCH ---------- */
+function searchJobs(){
+let text=search.value.toLowerCase();
+
+let jobs=JSON.parse(localStorage.getItem("jobs")||"[]");
+
+let filtered=jobs.filter(job =>
+job.title.toLowerCase().includes(text) ||
+job.company.toLowerCase().includes(text)
+);
+
+displayJobs(filtered);
+}
+
+/* ---------- APPLY ---------- */
+let selectedJob=null;
+
+function applyJob(index){
+selectedJob=index;
+show("apply");
+}
+
+function submitApplication(){
+
+let applications=
+JSON.parse(localStorage.getItem("applications")||"[]");
+
+applications.push({
+job:selectedJob,
+name:applicantName.value,
+resume:resumeLink.value
+});
+
+localStorage.setItem("applications",JSON.stringify(applications));
+
+alert("Application submitted successfully");
+show("home");
+}
+
+</script>
+
+</body>
+</html>
